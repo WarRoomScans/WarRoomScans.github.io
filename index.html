@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>War Room · Tapes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{--paper:#F5F6F8;--sheet:#fff;--ink:#13202F;--muted:#5A6676;--rule:#DCE1E8;--navy:#14273D;--navy-ink:#EEF1F5;--brass:#9A7B3F;--accent:#2B5C8A}
+@media (prefers-color-scheme:dark){:root{--paper:#0E141C;--sheet:#151D28;--ink:#E7EBF0;--muted:#9AA6B5;--rule:#263241;--navy:#0A1018;--brass:#D2B477;--accent:#86B2DC}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Source Sans 3",-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.mast{background:var(--navy);color:var(--navy-ink);border-bottom:1px solid var(--brass)}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.mast .wrap{padding-block:28px 20px}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--brass)}
+h1{font-family:Newsreader,Georgia,serif;font-weight:500;font-size:clamp(36px,7vw,52px);line-height:1;margin:6px 0}
+h1 i{color:var(--brass);font-weight:400}
+.sub{color:#A9B4C2;font-size:14px}
+.tabs{display:flex;gap:8px;margin:22px 0 10px}
+.tabs button{font:inherit;font-weight:600;font-size:14px;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);padding:6px 14px;border-radius:999px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
+.month{font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:22px 0 6px}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+li a{display:grid;grid-template-columns:110px 1fr;gap:4px 14px;padding:12px 4px;border-bottom:1px solid var(--rule);text-decoration:none;color:inherit}
+li a:hover{background:var(--sheet)}
+.d{font-weight:700;font-variant-numeric:tabular-nums}
+.d small{display:block;font-weight:600;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass)}
+.t{font-family:Newsreader,Georgia,serif;font-size:18px;font-weight:500;line-height:1.25}
+.s{color:var(--muted);font-size:14px;grid-column:2}
+.empty,.foot{color:var(--muted);font-size:14px;margin:18px 0}
+@media (max-width:480px){li a{grid-template-columns:1fr}.s{grid-column:1}}
+</style>
+</head>
+<body>
+<header class="mast"><div class="wrap">
+  <div class="kicker">War Room · Traders Corner</div>
+  <h1>The <i>Tapes</i></h1>
+  <div class="sub">Every Daily Tape and Sunday Scan, newest first.</div>
+</div></header>
+<main class="wrap">
+  <div class="tabs" role="group" aria-label="Filter">
+    <button data-k="all" aria-pressed="true">All</button>
+    <button data-k="daily" aria-pressed="false">📰 Daily</button>
+    <button data-k="sunday" aria-pressed="false">🖥 Sunday</button>
+  </div>
+  <div id="list"><p class="empty">Loading…</p></div>
+  <p class="foot">For information and entertainment only. Nothing here is financial advice.</p>
+</main>
+<script>
+let ALL=[], K="all";
+const fmtDay=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+const fmtMonth=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"long",year:"numeric"});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function render(){
+  const items=ALL.filter(i=>K==="all"||i.kind===K);
+  if(!items.length){document.getElementById("list").innerHTML='<p class="empty">Nothing posted yet.</p>';return;}
+  let html="",cur="";
+  for(const i of items){
+    const m=fmtMonth(i.date);
+    if(m!==cur){if(cur)html+="</ul>";html+=`<p class="month">${m}</p><ul>`;cur=m;}
+    html+=`<li><a href="${esc(i.path)}"><span class="d">${fmtDay(i.date)}<small>${i.kind==="sunday"?"Sunday Scan":"Daily Tape"}</small></span><span class="t">${esc(i.title)}</span><span class="s">${esc(i.desc||"")}</span></a></li>`;
+  }
+  document.getElementById("list").innerHTML=html+"</ul>";
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{K=b.dataset.k;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));render();});
+fetch("tapes.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{ALL=d;render();}).catch(()=>{document.getElementById("list").innerHTML='<p class="empty">Couldn\'t load the list. Refresh to try again.</p>';});
+</script>
+</body>
+</html>

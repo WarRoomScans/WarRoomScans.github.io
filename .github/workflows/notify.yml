@@ -1,0 +1,59 @@
+name: Post new tapes to Discord
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "daily/**/index.html"
+      - "sunday/**/index.html"
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Find pages added in this push
+        id: find
+        run: |
+          before="${{ github.event.before }}"
+          if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
+            git diff-tree --no-commit-id --name-only --diff-filter=A -r HEAD > added.txt
+          else
+            git diff --name-only --diff-filter=A "$before" HEAD > added.txt || git diff-tree --no-commit-id --name-only --diff-filter=A -r HEAD > added.txt
+          fi
+          grep -E '^(daily|sunday)/[^/]+/index\.html$' added.txt > pages.txt || true
+          echo "Pages to announce:"; cat pages.txt
+          echo "count=$(wc -l < pages.txt | tr -d ' ')" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the site, then post
+        if: steps.find.outputs.count != '0'
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then echo "DISCORD_WEBHOOK secret is missing"; exit 1; fi
+          base="https://warroomscans.github.io"
+          while read -r f; do
+            dir="$(dirname "$f")"
+            url="$base/$dir/"
+            kind="${dir%%/*}"
+            # Wait up to 10 minutes for GitHub Pages to publish the page
+            for i in $(seq 1 40); do
+              code=$(curl -s -o /dev/null -w "%{http_code}" "$url")
+              [ "$code" = "200" ] && break
+              sleep 15
+            done
+            title=$(grep -o '<meta name="tape:title" content="[^"]*"' "$f" | sed 's/.*content="//;s/"$//')
+            desc=$(grep -o '<meta name="description" content="[^"]*"' "$f" | sed 's/.*content="//;s/"$//')
+            [ -z "$title" ] && title="$(basename "$dir")"
+            if [ "$kind" = "sunday" ]; then name="🖥 Sunday Scan"; color=10124095; else name="📰 Daily Brief"; color=15844367; fi
+            payload=$(jq -n --arg u "$name" --arg t "$title" --arg l "$url" --arg d "$desc" --argjson c "$color" \
+              '{username:$u, allowed_mentions:{parse:[]}, embeds:[{title:$t, url:$l, description:($d + "\n\nNot financial advice."), color:$c}]}')
+            curl -sS -f -H "Content-Type: application/json" -d "$payload" "$WEBHOOK" > /dev/null
+            echo "Posted $url"
+          done < pages.txt
