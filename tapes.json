@@ -1,6 +1,20 @@
 [
  {
   "kind": "daily",
+  "date": "2026-12-04",
+  "title": "📰 Daily Tape · Fri Dec 4",
+  "desc": "Payrolls day: NQ −2% on the OpenAI report · QQQ 657 key level · QQQ 655 puts below 657.39.",
+  "path": "daily/2026-12-04/"
+ },
+ {
+  "kind": "daily",
+  "date": "2026-12-03",
+  "title": "📰 Daily Tape · Thu Dec 3",
+  "desc": "ISM services and Huang's Senate hearing at 9:00 CT; Saty levels and level-based ideas for SPY and QQQ.",
+  "path": "daily/2026-12-03/"
+ },
+ {
+  "kind": "daily",
   "date": "2026-12-02",
   "title": "📰 Daily Tape · Wed Dec 2",
   "desc": "QQQ gaps into its downside Golden Gate on chip-earnings fades. Plays, levels and setups.",

@@ -38,10 +38,17 @@ jobs:
         run: |
           if [ -z "$WEBHOOK" ]; then echo "DISCORD_WEBHOOK secret is missing"; exit 1; fi
           base="https://warroomscans.github.io"
+          today=$(TZ=America/Chicago date +%F)
+          yesterday=$(TZ=America/Chicago date -d "yesterday" +%F)
           while read -r f; do
             dir="$(dirname "$f")"
             url="$base/$dir/"
             kind="${dir%%/*}"
+            day="$(basename "$dir")"
+            # Only announce current pages: today's Daily Tape, or a Sunday Scan from today or yesterday.
+            # Older pages (backfills, late fixes) are archived on the site without a Discord post.
+            if [ "$kind" = "daily" ] && [ "$day" != "$today" ]; then echo "Archived without posting: $dir"; continue; fi
+            if [ "$kind" = "sunday" ] && [ "$day" \< "$yesterday" ]; then echo "Archived without posting: $dir"; continue; fi
             # Wait up to 10 minutes for GitHub Pages to publish the page
             for i in $(seq 1 40); do
               code=$(curl -s -o /dev/null -w "%{http_code}" "$url")
